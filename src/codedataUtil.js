@@ -1,8 +1,6 @@
 
 import CryptoJS from 'crypto-js';
 
-import axios from 'axios';
-
 function isWebCryptoAvailable() {
   return typeof window !== 'undefined' && window.crypto && window.crypto.subtle;
 }
@@ -62,15 +60,47 @@ export const encrypt = (content, password) => escape(CryptoJS.AES.encrypt(conten
 
 export const decrypt = (content, password) => CryptoJS.AES.decrypt(unescape(content), password).toString(CryptoJS.enc.Utf8);
 
-export const basicGetURL = (url, onSuccess, onError) => {
-  axios.get(url).then(response=>{
-    
-    onSuccess(response.data);
-  }).catch(error =>{
-      onError('socket-server-url-timeout');
-  });
+// Replaces axios, which had known vulnerabilities, with what the platform provides.
+// Like axios: XMLHttpRequest where it exists (browsers, React Native, jsdom), otherwise the
+// built-in fetch (Node 18+); a non-2xx status is an error; a JSON body is parsed, other text is passed on.
+const parseBody = (text) => {
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    return text;
+  }
+};
 
-  
+const getText = (url) => {
+  if (typeof XMLHttpRequest !== 'undefined') {
+    return new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      request.open('GET', url, true);
+      request.onload = () => {
+        if (request.status >= 200 && request.status < 300) {
+          resolve(request.responseText);
+        } else {
+          reject(new Error('HTTP ' + request.status));
+        }
+      };
+      request.onerror = () => reject(new Error('network error'));
+      request.send();
+    });
+  }
+  return fetch(url).then(response => {
+    if (!response.ok) {
+      throw new Error('HTTP ' + response.status);
+    }
+    return response.text();
+  });
+};
+
+export const basicGetURL = (url, onSuccess, onError) => {
+  getText(url).then(text => {
+    onSuccess(parseBody(text));
+  }).catch(error => {
+    onError('socket-server-url-timeout');
+  });
 };
 
 export const buildOptionsFromInputCodedata = (connector, codedata, options) => {

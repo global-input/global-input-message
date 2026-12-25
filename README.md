@@ -33,20 +33,21 @@ Then, ```deviceConnector.connect()``` function can be called with a parameter, d
 const  usernameField = {
   id:  'username',
   label:  'Username',
-  operation: { onInput: (value)  =>  setUsername(value) }
+  operations: { onInput: (value)  =>  setUsername(value) }
 };
 
 const  passwordField = {
-  id:'password',
+  id:  'password',
   label:  'Password',
-  operation:{ onInput: (value)  =>  setPassword(value) }
+  type:  'secret',
+  operations: { onInput: (value)  =>  setPassword(value) }
 };
 
 const  loginButton = {
   id:  'login',
   label:  'Sign In',
   type:  'button',
-  operation: { onInput: () =>  login(username, password) }
+  operations: { onInput: () =>  login(username, password) }
 };
 
 const  {connectionCode} = await  deviceConnector.connect( {
@@ -70,7 +71,7 @@ const  sendUsername = (username) => {
   deviceConnector.sendValue( usernameField.id, username );
 }
 const  sendPassword = (password) => {
-  deviceConnector.sendValue( usernameField.id, password );
+  deviceConnector.sendValue( passwordField.id, password );
 }
 ```
 
@@ -127,6 +128,99 @@ const  contentField = {
 };
 ```
 If the ```value``` attribute is set, it will be sent along with the form to pre-populate the the field when being displayed on the mobile screen.
+
+## 📋 Field Types
+The ```type``` attribute of a field can have the following values:
+
+| ```type``` | On the phone | What ```onInput()``` receives |
+|---|---|---|
+| ```"text"```, or no ```type``` | A text box. With ```nLines``` above 1, a box with several lines | The whole text, each time it changes |
+| ```"secret"``` | A text box with hidden text. The user can choose to show it | The whole text, each time it changes |
+| ```"button"``` | A button | The ```value``` of the button, when it is pressed |
+| ```"list"``` | A list of choices, always visible | An array with the ```value``` of every selected choice |
+| ```"select"``` or ```"picker"``` | A list that opens when it is tapped | The ```value``` of the selected choice |
+| ```"range"``` | A slider | A number, once, when the user lets go of the slider |
+| ```"info"``` | Text that the user can't change | Nothing |
+| ```"encrypt"```, ```"decrypt"``` | See [Mobile Encryption](#-mobile-encryption) | The encrypted or decrypted text |
+
+The choices of a ```list```, ```select``` or ```picker``` are in ```items```. In a ```list```, the user can select several choices, unless ```selectType``` is ```"single"```. The array is empty when nothing is selected:
+
+```JavaScript
+const countryField = {
+  id: "country",
+  label: "Country",
+  type: "list",
+  selectType: "single",
+  items: [
+    { value: "uk", label: "United Kingdom" },
+    { value: "fr", label: "France" }
+  ],
+  value: ["uk"],
+  operations: { onInput: (values) => setCountry(values[0]) }
+};
+```
+
+A slider goes from 0 to 100 in steps of 1, unless you set ```minimumValue```, ```maximumValue``` and ```step```:
+
+```JavaScript
+const volumeField = {
+  id: "volume",
+  label: "Volume",
+  type: "range",
+  minimumValue: 0,
+  maximumValue: 10,
+  step: 0.5,
+  value: 5,
+  operations: { onInput: (value) => setVolume(value) }
+};
+```
+
+## ⌨️ Choosing the Keyboard
+Set ```keyboard``` on a text field to open a keyboard that suits it:
+
+```JavaScript
+const emailField = {
+  id: "email",
+  label: "Email",
+  type: "text",
+  keyboard: "email",
+  operations: { onInput: (value) => setEmail(value) }
+};
+```
+
+| ```keyboard``` | The phone's keyboard has |
+|---|---|
+| ```"email"``` | Letters, with ```@``` and ```.``` |
+| ```"number"``` | Digits and a decimal point |
+| ```"phone"``` | Digits, with ```+```, ```*``` and ```#``` |
+| ```"url"``` | Letters, with ```.``` and ```/``` |
+
+* Only the keyboard changes. The text is not checked, so your application must still check it.
+* The number keyboard of an iPhone has no minus sign. Leave ```keyboard``` out if the number can be negative.
+* A ```secret``` field accepts only ```"number"```, for example for a PIN.
+* A field with several lines always has the ordinary keyboard.
+
+## 🔴 Main and Dangerous Buttons
+Set ```emphasis``` on a button to make it stand out:
+
+```JavaScript
+const sendButton = { id: "send", label: "Send", type: "button", emphasis: "primary" };
+const deleteButton = { id: "delete", label: "Delete", type: "button", emphasis: "danger" };
+```
+
+| ```emphasis``` | Look |
+|---|---|
+| ```"primary"``` | Filled blue, for the main action |
+| ```"danger"``` | Red, for an action such as deleting |
+
+* Only the look changes. The mobile app doesn't ask the user to confirm, so your application must do that if it is needed.
+* Say what the button does in its ```label```. Some users can't tell the colours apart.
+* If you set your own colours on the button, ```emphasis``` has no effect.
+
+## 🔄 Older Versions of the Mobile App
+```keyboard``` and ```emphasis``` need a version of Global Input App later than 2.11 on iOS and 2.7.0 on Android. Older versions ignore them, and show the ordinary keyboard and an ordinary button, so you can use them without checking the version.
+
+A field with a ```type``` that the mobile app doesn't know can't be used on that phone, and older versions leave it out without a message.
 
 ## 🔐 Mobile Encryption
 If you set the value of ```type``` of element in a ```form``` to ```"encrypt"```, the connected mobile app encrypts the ```value``` of the element and send back the result to your application:

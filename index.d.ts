@@ -113,6 +113,10 @@ interface FormField {
     step?: number;
     items?: object[];
     selectType?: string;
+    /** For a text field: "email", "number", "phone" or "url". For a secret field: "number". */
+    keyboard?: string;
+    /** For a button: "primary" or "danger". */
+    emphasis?: string;
     style?: object;
 }
 

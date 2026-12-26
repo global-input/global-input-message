@@ -106,6 +106,18 @@ const  login=(username,password) => {
   }
 ```
 
+If you would like the user to be able to save the form on the mobile app and fill it with one of the saved records next time, set ```id``` and ```domain``` in the ```form```:
+
+```JavaScript
+     form: {
+            id:     "###username###@example.com",
+            domain: "example.com",
+            title:  "Sign In",
+            fields: [usernameField, passwordField, loginButton]
+           }
+```
+The ```id``` is needed for both. ```###username###``` is replaced with the value of the field whose id is ```username```, so that each account gets its own record. The mobile app suggests the records that belong to the ```domain```. If you do not set it, the part of the ```id``` after the last ```@``` is used. Nothing is filled until the user selects a record.
+
 For an element in a ```form```, ```type``` attribute defines how to process/display the data contained in it. For example, if it is set to ```button```, the mobile app display a ```Button```:
 
 ```JavaScript
